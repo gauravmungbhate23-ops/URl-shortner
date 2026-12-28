@@ -1,28 +1,29 @@
 const { getUser } = require("../service/auth");
 
-async function restrictToLoggedinUserOnly(req , res , next){
-    const userId = req.cookies.uid;
+function checkForAuthentication(req, res, next){
+    const tokenCookie = req.cookies?.token;
+    req.user = null;
 
-    if(!userId) return res.redirect("/login");
+    if(!tokenCookie) return next();
 
-    const user = getUser(userId);
+    const token = tokenCookie;
+    const user = getUser(token);
 
-    if(!user) return res.redirect("/login");
-
-    req.user = user ;
-    next();
+    req.user = user;
+    return next();
 }
 
-async function checkAuth(req , res , next){
-     const userId = req.cookies.uid;
+function restrictTo(roles = []){
+    return function(req, res, next){
+        if(!req.user) return res.redirect("/login");
 
-    const user = getUser(userId);
+        if(!roles.includes(req.user.role)) return res.end("UnAuthorized");
 
-    req.user = user ;
-    next();
+        return next();
+    }
 }
 
 module.exports = {
-    restrictToLoggedinUserOnly,
-    checkAuth,
+    checkForAuthentication,
+    restrictTo,
 };
